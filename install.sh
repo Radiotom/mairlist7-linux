@@ -16,6 +16,7 @@ MAIRLIST_VERSION="${MAIRLIST_VERSION:-7.4.12}"
 MAIRLIST_URL="https://download.mairlist.com/current/mAirList/v7.4/mAirList-${MAIRLIST_VERSION}-setup.exe"
 FTD2XX_WINE_REPO="https://github.com/aselafernando/ftd2xx-wine.git"
 FTD2XX_WINE_COMMIT="206869c"           # getestete Version
+FTD2XX_VER="1.4.34"                    # libftd2xx-Version aus dem ftd2xx-wine-Makefile
 BUILD_DIR="${BUILD_DIR:-$HOME/.cache/mairlist7-linux}"
 WINELIB=/usr/lib/wine
 
@@ -55,6 +56,25 @@ cd "$BUILD_DIR/ftd2xx-wine"
 git fetch --quiet origin || true
 git checkout --quiet --force "$FTD2XX_WINE_COMMIT"
 git apply "$REPO_DIR/patches/ftd2xx-wine-wow64-handles.patch"
+
+# libftd2xx: ftdichip.com blockiert automatische Downloads (wget) teilweise mit
+# "403 Forbidden". Dann die Datei im Browser laden – das Skript übernimmt sie
+# aus dem Download-Ordner.
+FTD2XX_TGZ="libftd2xx-linux-x86_64-${FTD2XX_VER}.tgz"
+FTD2XX_URL="https://ftdichip.com/wp-content/uploads/2025/11/$FTD2XX_TGZ"
+DL_DIR="$(xdg-user-dir DOWNLOAD 2>/dev/null || echo "$HOME/Downloads")"
+if [ ! -s "$FTD2XX_TGZ" ]; then
+    if [ -s "$DL_DIR/$FTD2XX_TGZ" ]; then
+        cp "$DL_DIR/$FTD2XX_TGZ" .
+        echo "   $FTD2XX_TGZ aus $DL_DIR übernommen"
+    elif ! wget -q -O "$FTD2XX_TGZ" "$FTD2XX_URL"; then
+        rm -f "$FTD2XX_TGZ"
+        die "Download von $FTD2XX_TGZ fehlgeschlagen (ftdichip.com blockiert oft wget).
+   Bitte im Browser herunterladen:
+     $FTD2XX_URL
+   Die Datei in $DL_DIR speichern und ./install.sh erneut starten."
+    fi
+fi
 make libs
 cd "$REPO_DIR"
 

@@ -14,7 +14,7 @@ FTDI-USB-Dongle** und **USB-Audiogeräten**.
 | Komponente     | Version / Gerät                                         | Status |
 | -------------- | ------------------------------------------------------- | ------ |
 | Distribution   | CachyOS (Kernel 7.3), KDE Plasma 6.8 (Wayland)          | ✅ |
-| Wine           | 11.21 (Arch-Paket `wine`, reiner WoW64-Modus)           | ✅ |
+| Wine           | 11.21 und 11.23 (Arch-Paket `wine`, reiner WoW64-Modus) | ✅ |
 | mAirList       | 7.4.12 (32-Bit)                                         | ✅ startet, läuft |
 | Lizenz-Dongle  | „FTDI USB-Key“ (FT232R, VID:PID `0403:6001`)            | ✅ erkannt, Lizenz aktiviert |
 | Audio          | Yamaha AG06/AG03 (USB) über PipeWire                    | ✅ in mAirList sichtbar |
@@ -53,6 +53,19 @@ Das Skript fragt einmal nach deinem `sudo`-Passwort und erledigt dann alles
    ```
 3. mAirList über das Startmenü starten (*Wine → Programs → mAirList 7*).
 4. Lizenz aktivieren (siehe unten).
+
+## ⚠️ Download der FTDI-Bibliothek schlägt fehl (403 Forbidden)
+
+Beim Bauen der FTDI-Brücke wird `libftd2xx-linux-x86_64-1.4.34.tgz` von
+ftdichip.com geladen. Die Seite blockiert automatische Downloads (`wget`)
+teilweise mit **„403 Forbidden“** – im Browser klappt es aber. Dann:
+
+1. Die Datei im Browser herunterladen:
+   <https://ftdichip.com/wp-content/uploads/2025/11/libftd2xx-linux-x86_64-1.4.34.tgz>
+2. Im Download-Ordner (`~/Downloads`) speichern lassen.
+3. `./install.sh` erneut starten – das Skript übernimmt die Datei von dort.
+
+(Getestet auf CachyOS mit Wine 11.23.)
 
 ## ⚠️ Wichtig: nach Systemupdates
 
@@ -222,6 +235,7 @@ wine mAirList-7.4.12-setup.exe
 | Dongle nur nach Neustart nicht erkannt | Alte Regel mit `ACTION=="add"` → aktuelle `udev/99-mairlist-ftdi.rules` (mit `ACTION=="bind"`) installieren |
 | Lizenzmanager zeigt keinen FTDI-Dongle | `ftd2xx.dll` fehlt in `syswow64` des Prefix, oder Prefix ohne Brücke → Schritt 4 wiederholen |
 | Protokoll der FTDI-Aufrufe | `WINEDEBUG=+ftd2xx wine mAirList.exe 2>&1 \| grep ftd2xx` |
+| `make`: `FEHLER 403: Forbidden` beim Laden von `libftd2xx…tgz` | ftdichip.com blockiert wget → Datei im Browser nach `~/Downloads` laden, `install.sh` erneut starten (siehe oben) |
 | Nach Wine-Update geht der Dongle nicht mehr | `install.sh` erneut ausführen (baut die Brücke gegen die neue Wine-Version) |
 | `pipewire-jack` kollidiert mit `jack2` | Wird nicht benötigt – das Skript installiert es nicht |
 | Kein Ton / falsches Gerät | `pavucontrol` → Reiter *Wiedergabe*: mAirList dem USB-Gerät zuordnen |
